@@ -1,0 +1,1633 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Sistema de Relatório de Turno — Hospital (RP)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- html2canvas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html, body {
+            overflow-x: hidden;
+            max-width: 100%;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f1f5f9;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0d9488;
+        }
+        .drop-zone-active {
+            border-color: #2dd4bf !important;
+            background-color: rgba(45, 212, 191, 0.08) !important;
+        }
+        #preview-scaler {
+            transform-origin: top left;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-anim {
+            animation: slideIn 0.25s ease-out forwards;
+        }
+        .medical-grid-bg {
+            background-image: radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased overflow-x-hidden selection:bg-blue-500/30 selection:text-blue-200">
+
+    <!-- HEADER -->
+    <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md w-full">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 min-w-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-blue-500/20 border border-blue-400/30 shrink-0">
+                    <i class="fa-solid fa-hospital-user text-white text-lg"></i>
+                </div>
+                <div class="leading-tight min-w-0">
+                    <h1 class="font-display font-bold text-base sm:text-lg text-white tracking-tight flex items-center gap-2 truncate">
+                        Hospital <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30 font-semibold shrink-0">RP</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block truncate">Sistema de Relatório de Turno — Alta Qualidade</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <button type="button" onclick="loadExample()" class="min-h-[40px] px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-wand-magic-sparkles text-blue-400"></i>
+                    <span>Carregar Exemplo</span>
+                </button>
+                <button type="button" onclick="openTextModal()" class="min-h-[40px] px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800/90 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-regular fa-file-lines"></i>
+                    <span>Copiar Texto</span>
+                </button>
+                <button type="button" onclick="confirmClearAll()" class="min-h-[40px] px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800/90 hover:bg-rose-950/80 hover:text-rose-300 hover:border-rose-800/70 text-slate-300 border border-slate-700 transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span class="hidden sm:inline">Limpar</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-5 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0">
+
+        <!-- LEFT COLUMN: EDITOR FORM -->
+        <div class="lg:col-span-5 space-y-6 w-full min-w-0">
+
+            <!-- CARD 1: Dados do Turno -->
+            <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl min-w-0">
+                <div class="flex items-center justify-between mb-4 gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center justify-center text-xs font-bold shrink-0">1</span>
+                        <h2 class="font-display font-bold text-white text-base truncate">Dados do Turno</h2>
+                    </div>
+                    <span class="text-[11px] text-slate-400 flex items-center gap-1 shrink-0"><i class="fa-solid fa-heart-pulse text-rose-500"></i> Oficial</span>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- Logo Upload -->
+                    <div class="flex items-center gap-3.5 p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 min-w-0">
+                        <div class="w-14 h-14 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+                            <i id="logo-placeholder-icon" class="fa-solid fa-hospital text-slate-500 text-xl"></i>
+                            <img id="logo-preview-img" src="" alt="Logo do Hospital" class="w-full h-full object-contain hidden p-1">
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-slate-200 truncate">Logo do Hospital <span class="text-xs text-slate-500 font-normal">(opcional)</span></p>
+                            <p class="text-xs text-slate-400 truncate">PNG, JPG ou WebP com fundo transparente.</p>
+                            <div class="flex flex-wrap items-center gap-2 mt-2">
+                                <input type="file" id="logo-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+                                <button type="button" onclick="document.getElementById('logo-input').click()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                                    <i class="fa-solid fa-upload mr-1 text-blue-400"></i> Enviar Logo
+                                </button>
+                                <button type="button" id="btn-remove-logo" onclick="removeLogo()" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-950/70 hover:bg-rose-900/70 text-rose-300 border border-rose-800/60 transition cursor-pointer">
+                                    <i class="fa-solid fa-trash-can mr-1"></i> Remover
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hospital Name -->
+                    <div>
+                        <label for="hospital-name" class="block text-xs font-medium text-slate-300 mb-1.5">Nome do Hospital</label>
+                        <input type="text" id="hospital-name" placeholder="Ex: Hospital Central — RP" oninput="renderPreview()"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                    </div>
+
+                    <!-- Data + Turno/Horário -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 min-w-0">
+                        <div class="min-w-0">
+                            <label for="report-date" class="block text-xs font-medium text-slate-300 mb-1.5">Data</label>
+                            <input type="date" id="report-date" oninput="renderPreview()"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                        </div>
+                        <div class="min-w-0">
+                            <label for="shift-time" class="block text-xs font-medium text-slate-300 mb-1.5">Turno / Horário</label>
+                            <input type="text" id="shift-time" placeholder="Ex: Noite • 18h - 00h" oninput="renderPreview()"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                        </div>
+                    </div>
+
+                    <!-- Líder de Turno + Patente -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 min-w-0">
+                        <div class="min-w-0">
+                            <label for="commander-name" class="block text-xs font-medium text-slate-300 mb-1.5">Líder de Turno</label>
+                            <input type="text" id="commander-name" placeholder="Ex: Dr. Rafael Mendes" oninput="renderPreview()"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                        </div>
+                        <div class="min-w-0">
+                            <label for="commander-role" class="block text-xs font-medium text-slate-300 mb-1.5">Patente <span class="text-slate-500 font-normal">(opcional)</span></label>
+                            <select id="commander-role" onchange="renderPreview()"
+                                class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition">
+                                <option value="">Sem patente especificada</option>
+                                <option value="Médico-Chefe [MÉDICO-CHEFE]">10. Médico-Chefe [MÉDICO-CHEFE]</option>
+                                <option value="Médico-Chefe Substituto [MED-CHEF-SUB]">9. Médico-Chefe Substituto [MED-CHEF-SUB]</option>
+                                <option value="Plantonista [PLA]">8. Plantonista [PLA]</option>
+                                <option value="Médico Especializado [MED-ESP]">7. Médico Especializado [MED-ESP]</option>
+                                <option value="Clínico Geral [CLI-GER]">6. Clínico Geral [CLI-GER]</option>
+                                <option value="Médico Residente [MED-RES]">5. Médico Residente [MED-RES]</option>
+                                <option value="Médico Interno [MED-INT]">4. Médico Interno [MED-INT]</option>
+                                <option value="Assistente Médico [ASS-MED]">3. Assistente Médico [ASS-MED]</option>
+                                <option value="Enfermeiro Clínico [ENF-CLI]">2. Enfermeiro Clínico [ENF-CLI]</option>
+                                <option value="Enfermeiro [ENF]">1. Enfermeiro [ENF]</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Observações Gerais -->
+                    <div>
+                        <label for="report-notes" class="block text-xs font-medium text-slate-300 mb-1.5">Observações Gerais <span class="text-slate-500 font-normal">(opcional)</span></label>
+                        <textarea id="report-notes" rows="2" placeholder="Ex: Plantão tranquilo, 14 atendimentos realizados, 2 cirurgias concluídas." oninput="renderPreview()"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition resize-none"></textarea>
+                    </div>
+
+                    <!-- Cor de Destaque (4 Theme Swatches) -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-2">Cor de Destaque</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button type="button" data-theme="blue" onclick="setAccentTheme('blue')"
+                                class="theme-swatch min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+                                <span class="w-3.5 h-3.5 rounded-full bg-blue-500 shrink-0"></span>
+                                <span class="truncate">Azul Médico</span>
+                            </button>
+                            <button type="button" data-theme="emerald" onclick="setAccentTheme('emerald')"
+                                class="theme-swatch min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+                                <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 shrink-0"></span>
+                                <span class="truncate">Esmeralda</span>
+                            </button>
+                            <button type="button" data-theme="rose" onclick="setAccentTheme('rose')"
+                                class="theme-swatch min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+                                <span class="w-3.5 h-3.5 rounded-full bg-rose-500 shrink-0"></span>
+                                <span class="truncate">Emergência</span>
+                            </button>
+                            <button type="button" data-theme="slate" onclick="setAccentTheme('slate')"
+                                class="theme-swatch min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+                                <span class="w-3.5 h-3.5 rounded-full bg-slate-400 shrink-0"></span>
+                                <span class="truncate">Slate/Preto</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CARD 2: Equipe do Turno -->
+            <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center justify-center text-xs font-bold shrink-0">2</span>
+                        <h2 class="font-display font-bold text-white text-base truncate">Equipe do Turno</h2>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" id="btn-sort-hierarchy" onclick="toggleSortByHierarchy()"
+                            class="min-h-[32px] text-[11px] px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30 font-semibold hover:bg-blue-500/25 transition cursor-pointer flex items-center gap-1">
+                            <i class="fa-solid fa-arrow-down-wide-short"></i> Hierarquia: ON
+                        </button>
+                        <span id="team-count-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-semibold">0 membros</span>
+                    </div>
+                </div>
+
+                <!-- Add/Edit Member Form -->
+                <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 mb-4 space-y-3">
+                    <input type="hidden" id="editing-member-id" value="">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0">
+                        <div class="min-w-0">
+                            <label for="member-name" class="block text-[11px] font-medium text-slate-400 mb-1">Nome Completo *</label>
+                            <input type="text" id="member-name" placeholder="Ex: Dra. Camila Rocha"
+                                onkeydown="if(event.key==='Enter') saveMember()"
+                                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div class="min-w-0">
+                            <label for="member-role" class="block text-[11px] font-medium text-slate-400 mb-1">Patente *</label>
+                            <select id="member-role" onchange="toggleCustomRole()"
+                                class="w-full px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500">
+                                <option value="Enfermeiro [ENF]">1. Enfermeiro [ENF]</option>
+                                <option value="Enfermeiro Clínico [ENF-CLI]">2. Enfermeiro Clínico [ENF-CLI]</option>
+                                <option value="Assistente Médico [ASS-MED]">3. Assistente Médico [ASS-MED]</option>
+                                <option value="Médico Interno [MED-INT]">4. Médico Interno [MED-INT]</option>
+                                <option value="Médico Residente [MED-RES]">5. Médico Residente [MED-RES]</option>
+                                <option value="Clínico Geral [CLI-GER]">6. Clínico Geral [CLI-GER]</option>
+                                <option value="Médico Especializado [MED-ESP]">7. Médico Especializado [MED-ESP]</option>
+                                <option value="Plantonista [PLA]">8. Plantonista [PLA]</option>
+                                <option value="Médico-Chefe Substituto [MED-CHEF-SUB]">9. Médico-Chefe Substituto [MED-CHEF-SUB]</option>
+                                <option value="Médico-Chefe [MÉDICO-CHEFE]">10. Médico-Chefe [MÉDICO-CHEFE]</option>
+                                <option value="custom">11. Outra / Personalizada...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="custom-role-wrap" class="hidden">
+                        <label for="member-role-custom" class="block text-[11px] font-medium text-slate-400 mb-1">Digite a Patente Personalizada *</label>
+                        <input type="text" id="member-role-custom" placeholder="Ex: Diretor Clínico, Psiquiatra..."
+                            onkeydown="if(event.key==='Enter') saveMember()"
+                            class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-blue-500/60 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-400">
+                    </div>
+
+                    <div>
+                        <label for="member-shift-func" class="block text-[11px] font-medium text-slate-400 mb-1">Função no Turno</label>
+                        <select id="member-shift-func"
+                            class="w-full px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500">
+                            <option value="Efetivo">Efetivo (Padrão)</option>
+                            <option value="Líder de Turno">Líder de Turno</option>
+                            <option value="Sub Líder de Turno">Sub Líder de Turno</option>
+                            <option value="1º Auxiliar">1º Auxiliar</option>
+                            <option value="2º Auxiliar">2º Auxiliar</option>
+                            <option value="3º Auxiliar">3º Auxiliar</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2">
+                        <button type="button" id="btn-cancel-edit" onclick="cancelEditMember()" class="hidden min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button type="button" id="btn-save-member" onclick="saveMember()" class="min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold bg-blue-500 hover:bg-blue-400 text-white transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-plus"></i> Adicionar Membro
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Team List -->
+                <div id="team-list-editor" class="space-y-2 max-h-[300px] overflow-y-auto pr-1"></div>
+            </section>
+
+            <!-- CARD 3: Fotos do Turno (AMBOS OS ESPAÇOS) -->
+            <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center justify-center text-xs font-bold shrink-0">3</span>
+                        <h2 class="font-display font-bold text-white text-base truncate">Fotos do Turno</h2>
+                    </div>
+                    <span class="text-[11px] text-amber-400 font-medium shrink-0">* Mínimo 1 foto obrigatória</span>
+                </div>
+
+                <div class="space-y-5">
+                    <!-- SLOT 1: Foto 1 — Abertura de Turno / Início de Plantão -->
+                    <div id="photo1-card" class="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-3 min-w-0">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-sm font-semibold text-white">Foto 1 — Abertura de Turno</span>
+                                <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30 font-semibold">Início de Plantão</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="btn-fit-1" onclick="togglePhotoFit(1)" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700 transition cursor-pointer">
+                                    <i class="fa-solid fa-expand mr-1"></i> Preencher
+                                </button>
+                                <button type="button" id="btn-remove-photo-1" onclick="removePhoto(1)" class="hidden px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900/70 text-[11px] text-rose-300 border border-rose-800/60 transition cursor-pointer">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="drop-zone-1" onclick="document.getElementById('photo-input-1').click()"
+                            class="relative border-2 border-dashed border-slate-700 hover:border-teal-500/70 rounded-xl p-4 text-center transition cursor-pointer bg-slate-900/50">
+                            <input type="file" id="photo-input-1" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 1)">
+                            <div id="photo1-empty" class="py-4">
+                                <div class="w-11 h-11 rounded-full bg-slate-800 text-teal-400 flex items-center justify-center mx-auto mb-2">
+                                    <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+                                </div>
+                                <p class="text-sm font-medium text-slate-200">Clique ou arraste a foto de Abertura</p>
+                                <p class="text-xs text-slate-500 mt-0.5">PNG, JPG ou WebP • Início de plantão</p>
+                            </div>
+                            <img id="photo1-thumb" src="" alt="Preview Abertura" class="hidden w-full h-44 rounded-lg object-cover mx-auto">
+                        </div>
+
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+                                <label for="photo-names-1" class="text-xs font-medium text-slate-300">Quem está nesta foto (Abertura)?</label>
+                                <button type="button" onclick="copyAllTeamToPhoto(1)" class="text-[11px] text-teal-400 hover:text-teal-300 font-medium cursor-pointer">
+                                    <i class="fa-solid fa-users mr-1"></i> Copiar todos
+                                </button>
+                            </div>
+                            <textarea id="photo-names-1" rows="2" placeholder="Digite os nomes ou clique nos membros abaixo..." oninput="renderPreview()"
+                                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500 resize-none"></textarea>
+                            <div id="photo-chips-1" class="flex flex-wrap gap-1.5 mt-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- SLOT 2: Foto 2 — Fechamento de Turno / Fim de Plantão -->
+                    <div id="photo2-card" class="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-3 min-w-0">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-sm font-semibold text-white">Foto 2 — Fechamento de Turno</span>
+                                <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold">Fim de Plantão</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="btn-fit-2" onclick="togglePhotoFit(2)" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700 transition cursor-pointer">
+                                    <i class="fa-solid fa-expand mr-1"></i> Preencher
+                                </button>
+                                <button type="button" id="btn-remove-photo-2" onclick="removePhoto(2)" class="hidden px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900/70 text-[11px] text-rose-300 border border-rose-800/60 transition cursor-pointer">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="drop-zone-2" onclick="document.getElementById('photo-input-2').click()"
+                            class="relative border-2 border-dashed border-slate-700 hover:border-sky-500/70 rounded-xl p-4 text-center transition cursor-pointer bg-slate-900/50">
+                            <input type="file" id="photo-input-2" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 2)">
+                            <div id="photo2-empty" class="py-4">
+                                <div class="w-11 h-11 rounded-full bg-slate-800 text-sky-400 flex items-center justify-center mx-auto mb-2">
+                                    <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+                                </div>
+                                <p class="text-sm font-medium text-slate-200">Clique ou arraste a foto de Fechamento</p>
+                                <p class="text-xs text-slate-500 mt-0.5">PNG, JPG ou WebP • Fim de plantão</p>
+                            </div>
+                            <img id="photo2-thumb" src="" alt="Preview Fechamento" class="hidden w-full h-44 rounded-lg object-cover mx-auto">
+                        </div>
+
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+                                <label for="photo-names-2" class="text-xs font-medium text-slate-300">Quem está nesta foto (Fechamento)?</label>
+                                <button type="button" onclick="copyAllTeamToPhoto(2)" class="text-[11px] text-sky-400 hover:text-sky-300 font-medium cursor-pointer">
+                                    <i class="fa-solid fa-users mr-1"></i> Copiar todos
+                                </button>
+                            </div>
+                            <textarea id="photo-names-2" rows="2" placeholder="Digite os nomes ou clique nos membros abaixo..." oninput="renderPreview()"
+                                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 resize-none"></textarea>
+                            <div id="photo-chips-2" class="flex flex-wrap gap-1.5 mt-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PRIMARY ACTION BUTTONS -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <button type="button" onclick="generatePNG()" class="sm:col-span-8 min-h-[52px] w-full py-3.5 px-6 rounded-2xl font-display font-bold text-base bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white shadow-xl shadow-blue-500/20 transition transform active:scale-[0.99] flex items-center justify-center gap-3 cursor-pointer">
+                    <i class="fa-solid fa-file-export text-lg"></i>
+                    <span>Gerar e Baixar Imagem (PNG)</span>
+                </button>
+                <button type="button" onclick="openTextModal()" class="sm:col-span-4 min-h-[52px] w-full py-3.5 px-5 rounded-2xl font-display font-bold text-base bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-emerald-500/40 shadow-xl transition transform active:scale-[0.99] flex items-center justify-center gap-2.5 cursor-pointer">
+                    <i class="fa-regular fa-copy text-lg"></i>
+                    <span>Gerar Texto</span>
+                </button>
+            </div>
+            <p class="text-center text-xs text-slate-500 -mt-3">Exportação PNG nítida (scale 2x) ou texto formatado para Discord e WhatsApp.</p>
+        </div>
+
+        <!-- RIGHT COLUMN: LIVE PREVIEW -->
+        <div class="lg:col-span-7 lg:sticky lg:top-20 flex flex-col items-center w-full min-w-0">
+            <div class="w-full flex items-center justify-between mb-3 px-1 gap-2 min-w-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                    <h2 class="font-display font-semibold text-sm text-slate-200 truncate">Pré-visualização em Tempo Real</h2>
+                </div>
+                <span class="text-[11px] sm:text-xs text-slate-400 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg shrink-0">1080px base</span>
+            </div>
+
+            <div id="preview-container" class="w-full max-w-full overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/40 p-2 sm:p-4 min-w-0">
+                <div id="preview-scaler" class="relative overflow-hidden">
+
+                    <!-- REPORT CARD (1080px) -->
+                    <div id="report-card" class="w-[1080px] bg-slate-950 text-slate-100 rounded-[28px] overflow-hidden border border-slate-800 shadow-2xl medical-grid-bg relative">
+                        <div id="card-accent-bar" class="h-3 w-full bg-gradient-to-r from-blue-600 via-sky-400 to-blue-700"></div>
+
+                        <!-- Card Header -->
+                        <div class="px-10 pt-9 pb-7 border-b border-slate-800/90 bg-gradient-to-b from-slate-900/90 to-slate-950/60 flex items-center justify-between gap-6">
+                            <div class="flex items-center gap-6">
+                                <div id="card-logo-wrap" class="w-24 h-24 rounded-2xl bg-slate-900 border-2 border-blue-500/40 flex items-center justify-center overflow-hidden shadow-lg shrink-0">
+                                    <i id="card-logo-icon" class="fa-solid fa-hospital text-blue-400 text-4xl"></i>
+                                    <img id="card-logo-img" src="" alt="Hospital Logo" class="w-full h-full object-contain hidden p-1.5">
+                                </div>
+                                <div>
+                                    <span id="card-badge-tag" class="inline-block text-xs font-bold uppercase tracking-[0.2em] px-3 py-1 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30 mb-2">
+                                        Relatório Oficial de Turno
+                                    </span>
+                                    <h1 id="card-hospital-name" class="font-display font-extrabold text-4xl text-white tracking-tight leading-tight">
+                                        Hospital Central — RP
+                                    </h1>
+                                    <p id="card-shift-time" class="text-lg text-slate-300 font-medium mt-1 flex items-center gap-2">
+                                        <i class="fa-regular fa-clock text-blue-400"></i> Turno não especificado
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="text-right shrink-0 space-y-2">
+                                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl px-5 py-3">
+                                    <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Data do Plantão</p>
+                                    <p id="card-date" class="font-display font-bold text-xl text-white mt-0.5">--/--/----</p>
+                                </div>
+                                <div id="card-commander-wrap" class="text-sm text-slate-300 hidden">
+                                    <span class="text-slate-500">Líder de Turno:</span>
+                                    <strong id="card-commander-name" class="text-white ml-1"></strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Notes Banner (Optional) -->
+                        <div id="card-notes-wrap" class="hidden mx-10 mt-6 px-5 py-3.5 rounded-2xl bg-slate-900/80 border-l-4 border-blue-500 border border-slate-800">
+                            <p id="card-notes-title" class="text-[11px] uppercase tracking-wider font-bold text-blue-400 mb-0.5">Observações Gerais</p>
+                            <p id="card-notes-text" class="text-sm text-slate-200 leading-relaxed"></p>
+                        </div>
+
+                        <!-- Team Section -->
+                        <div class="px-10 pt-8 pb-6">
+                            <div class="flex items-center justify-between mb-5">
+                                <div class="flex items-center gap-3">
+                                    <div id="card-team-icon-bg" class="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                                        <i class="fa-solid fa-user-doctor text-base"></i>
+                                    </div>
+                                    <h2 class="font-display font-bold text-2xl text-white tracking-tight">Equipe em Serviço</h2>
+                                </div>
+                                <span id="card-team-count" class="text-sm font-semibold px-4 py-1.5 rounded-full bg-slate-900 border border-slate-700/80 text-slate-200">
+                                    0 Integrantes
+                                </span>
+                            </div>
+
+                            <div id="card-team-grid" class="grid grid-cols-3 gap-4"></div>
+                        </div>
+
+                        <!-- Photos Section -->
+                        <div class="px-10 pt-4 pb-9">
+                            <div class="flex items-center gap-3 mb-5">
+                                <div id="card-photo-icon-bg" class="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                                    <i class="fa-solid fa-camera text-base"></i>
+                                </div>
+                                <h2 class="font-display font-bold text-2xl text-white tracking-tight">Registros Fotográficos do Turno</h2>
+                            </div>
+
+                            <div id="card-photos-grid" class="grid grid-cols-1 gap-6">
+                                <!-- Photo 1 Slot -->
+                                <div id="card-photo1-box" class="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
+                                    <div id="card-photo1-img-wrap" class="relative bg-slate-950 w-full h-[440px] flex items-center justify-center overflow-hidden">
+                                        <div id="card-photo1-placeholder" class="text-center text-slate-600 p-8">
+                                            <i class="fa-regular fa-image text-5xl mb-3 block opacity-50"></i>
+                                            <p class="text-base font-medium text-slate-400">Abertura de Turno / Início de Plantão</p>
+                                            <p class="text-xs text-slate-600 mt-1">Envie a foto de abertura ou de fechamento no painel ao lado</p>
+                                        </div>
+                                        <img id="card-photo1-img" src="" alt="Abertura de Turno" class="hidden w-full h-full object-cover">
+                                        <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-slate-950/80 backdrop-blur-sm border border-teal-500/40 text-[11px] font-bold uppercase tracking-wider text-teal-300">
+                                            Abertura de Turno • Início
+                                        </span>
+                                    </div>
+                                    <div class="px-5 py-4 bg-slate-900 border-t border-slate-800/90">
+                                        <p class="text-[11px] uppercase tracking-wider font-bold text-teal-400 mb-1 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-user-tag"></i> Presentes na abertura:
+                                        </p>
+                                        <p id="card-photo1-names" class="text-sm text-slate-200 leading-relaxed font-medium">Não informado</p>
+                                    </div>
+                                </div>
+
+                                <!-- Photo 2 Slot -->
+                                <div id="card-photo2-box" class="hidden bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
+                                    <div id="card-photo2-img-wrap" class="relative bg-slate-950 w-full h-[440px] flex items-center justify-center overflow-hidden">
+                                        <img id="card-photo2-img" src="" alt="Fechamento de Turno" class="w-full h-full object-cover">
+                                        <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-slate-950/80 backdrop-blur-sm border border-sky-500/40 text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                                            Fechamento de Turno • Fim
+                                        </span>
+                                    </div>
+                                    <div class="px-5 py-4 bg-slate-900 border-t border-slate-800/90">
+                                        <p class="text-[11px] uppercase tracking-wider font-bold text-sky-400 mb-1 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-user-tag"></i> Presentes no fechamento:
+                                        </p>
+                                        <p id="card-photo2-names" class="text-sm text-slate-200 leading-relaxed font-medium">Não informado</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card Footer -->
+                        <div class="px-10 py-5 bg-slate-900/90 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
+                            <span class="flex items-center gap-2 font-medium">
+                                <i id="card-footer-icon" class="fa-solid fa-shield-halved text-blue-400"></i>
+                                Documento Oficial • Hospital (RP)
+                            </span>
+                            <span id="card-timestamp" class="font-mono text-slate-500">Emitido em --/--/----</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL: Exported PNG Preview -->
+    <div id="export-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-sm p-3 sm:p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full mx-auto max-h-[90vh] flex flex-col shadow-2xl overflow-y-auto">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-white text-base">Imagem PNG Gerada!</h3>
+                        <p class="text-xs text-slate-400">Download iniciado automaticamente. Você também pode baixar ou copiar a imagem.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeExportModal()" class="w-9 h-9 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer transition shrink-0">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-4 overflow-auto flex-1 bg-slate-950/70 flex items-start justify-center">
+                <img id="exported-img-preview" src="" alt="Relatório Gerado" class="max-w-full h-auto rounded-xl border border-slate-800 shadow-lg">
+            </div>
+            <div class="px-5 py-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-900">
+                <button type="button" onclick="closeExportModal()" class="min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+                    Fechar
+                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="copyImageToClipboard()" class="min-h-[40px] px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-blue-300 border border-blue-500/40 transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-regular fa-copy"></i> Copiar Imagem
+                    </button>
+                    <a id="modal-download-link" href="#" download="relatorio-hospital.png" class="min-h-[40px] px-5 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white shadow-lg shadow-blue-500/20 transition flex items-center gap-2">
+                        <i class="fa-solid fa-download"></i> Baixar PNG
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Text Report -->
+    <div id="text-report-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-3 sm:p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full mx-auto max-h-[90vh] flex flex-col shadow-2xl overflow-y-auto">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                        <i class="fa-regular fa-file-lines"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-white text-base">Relatório em Texto</h3>
+                        <p class="text-xs text-slate-400">Escolha o formato e clique em copiar.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeTextModal()" class="w-9 h-9 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center cursor-pointer transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="px-5 pt-4 flex items-center gap-2">
+                <button type="button" id="tab-format-discord" onclick="switchTextFormat('discord')" class="flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer flex items-center justify-center gap-2 bg-blue-500/20 text-blue-300 border-blue-500/50">
+                    <i class="fa-brands fa-discord"></i> Discord / Markdown
+                </button>
+                <button type="button" id="tab-format-whatsapp" onclick="switchTextFormat('whatsapp')" class="flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer flex items-center justify-center gap-2 bg-slate-950/60 text-slate-400 border-slate-800 hover:text-slate-200">
+                    <i class="fa-brands fa-whatsapp"></i> WhatsApp / Simples
+                </button>
+            </div>
+
+            <div class="p-5 flex-1 overflow-y-auto">
+                <textarea id="text-report-output" readonly rows="15"
+                    class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs sm:text-sm text-slate-200 font-mono leading-relaxed focus:outline-none focus:border-blue-500 resize-none"></textarea>
+            </div>
+
+            <div class="px-5 py-4 border-t border-slate-800 flex items-center justify-between gap-3 bg-slate-900">
+                <button type="button" onclick="closeTextModal()" class="min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+                    Fechar
+                </button>
+                <button type="button" onclick="copyText()" class="min-h-[40px] px-5 py-2 rounded-xl text-sm font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition flex items-center gap-2 cursor-pointer">
+                    <i class="fa-regular fa-copy"></i> Copiar Texto
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Confirm Clear -->
+    <div id="confirm-clear-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="font-display font-bold text-white text-lg">Limpar todos os dados?</h3>
+            </div>
+            <p class="text-sm text-slate-300 mb-6">Isso removerá os dados do turno, toda a equipe cadastrada e as duas fotos enviadas.</p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button type="button" onclick="closeClearModal()" class="min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer transition">Cancelar</button>
+                <button type="button" onclick="clearAll()" class="min-h-[40px] px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer transition">Sim, limpar tudo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 z-[60] hidden flex-col items-center justify-center bg-slate-950/85 backdrop-blur-sm">
+        <div class="w-12 h-12 border-4 border-blue-500/30 border-t-blue-400 rounded-full animate-spin mb-4"></div>
+        <p class="font-display font-bold text-white text-lg">Renderizando em Alta Qualidade...</p>
+        <p class="text-xs text-slate-400 mt-1">Aguarde enquanto geramos o PNG em resolução 2x.</p>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // =================== STATE ===================
+        const state = {
+            logoDataUrl: null,
+            accentTheme: 'blue',
+            team: [],
+            sortByHierarchy: true,
+            textFormat: 'discord',
+            photos: {
+                1: { dataUrl: null, fit: 'cover' },
+                2: { dataUrl: null, fit: 'cover' }
+            },
+            lastExportDataUrl: null
+        };
+
+        const accentThemes = {
+            blue: {
+                bar: 'from-blue-600 via-sky-400 to-blue-700',
+                badge: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
+                logoBorder: 'border-blue-500/40',
+                iconText: 'text-blue-400',
+                iconBox: 'bg-blue-500/15 border-blue-500/30 text-blue-400',
+                noteBorder: 'border-blue-500',
+                noteTitle: 'text-blue-400',
+                swatchActive: 'bg-blue-500/20 border-blue-400 text-blue-200 ring-1 ring-blue-400/50'
+            },
+            emerald: {
+                bar: 'from-emerald-600 via-teal-400 to-emerald-700',
+                badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+                logoBorder: 'border-emerald-500/40',
+                iconText: 'text-emerald-400',
+                iconBox: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
+                noteBorder: 'border-emerald-500',
+                noteTitle: 'text-emerald-400',
+                swatchActive: 'bg-emerald-500/20 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400/50'
+            },
+            rose: {
+                bar: 'from-rose-600 via-red-400 to-rose-700',
+                badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+                logoBorder: 'border-rose-500/40',
+                iconText: 'text-rose-400',
+                iconBox: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
+                noteBorder: 'border-rose-500',
+                noteTitle: 'text-rose-400',
+                swatchActive: 'bg-rose-500/20 border-rose-400 text-rose-200 ring-1 ring-rose-400/50'
+            },
+            slate: {
+                bar: 'from-slate-500 via-slate-300 to-slate-700',
+                badge: 'bg-slate-500/20 text-slate-200 border-slate-500/40',
+                logoBorder: 'border-slate-500/50',
+                iconText: 'text-slate-300',
+                iconBox: 'bg-slate-500/20 border-slate-500/40 text-slate-300',
+                noteBorder: 'border-slate-400',
+                noteTitle: 'text-slate-300',
+                swatchActive: 'bg-slate-700/60 border-slate-400 text-white ring-1 ring-slate-400/50'
+            }
+        };
+
+        const OFFICIAL_RANKS = [
+            { level: 1,  name: 'Enfermeiro',              acronym: 'ENF',          label: 'Enfermeiro [ENF]',                       bg: 'bg-emerald-500/15', text: 'text-emerald-300', border: 'border-emerald-500/40' },
+            { level: 2,  name: 'Enfermeiro Clínico',      acronym: 'ENF-CLI',      label: 'Enfermeiro Clínico [ENF-CLI]',           bg: 'bg-emerald-500/20', text: 'text-emerald-200', border: 'border-emerald-400/45' },
+            { level: 3,  name: 'Assistente Médico',       acronym: 'ASS-MED',      label: 'Assistente Médico [ASS-MED]',            bg: 'bg-sky-500/15',     text: 'text-sky-300',     border: 'border-sky-500/40' },
+            { level: 4,  name: 'Médico Interno',          acronym: 'MED-INT',      label: 'Médico Interno [MED-INT]',               bg: 'bg-sky-500/20',     text: 'text-sky-200',     border: 'border-sky-400/45' },
+            { level: 5,  name: 'Médico Residente',        acronym: 'MED-RES',      label: 'Médico Residente [MED-RES]',             bg: 'bg-blue-500/15',    text: 'text-blue-300',    border: 'border-blue-500/40' },
+            { level: 6,  name: 'Clínico Geral',           acronym: 'CLI-GER',      label: 'Clínico Geral [CLI-GER]',                bg: 'bg-teal-500/15',    text: 'text-teal-300',    border: 'border-teal-500/40' },
+            { level: 7,  name: 'Médico Especializado',    acronym: 'MED-ESP',      label: 'Médico Especializado [MED-ESP]',         bg: 'bg-cyan-500/20',    text: 'text-cyan-200',    border: 'border-cyan-400/45' },
+            { level: 8,  name: 'Plantonista',             acronym: 'PLA',          label: 'Plantonista [PLA]',                      bg: 'bg-amber-500/15',   text: 'text-amber-300',   border: 'border-amber-500/40' },
+            { level: 9,  name: 'Médico-Chefe Substituto', acronym: 'MED-CHEF-SUB', label: 'Médico-Chefe Substituto [MED-CHEF-SUB]', bg: 'bg-orange-500/20',  text: 'text-orange-300',  border: 'border-orange-500/45' },
+            { level: 10, name: 'Médico-Chefe',            acronym: 'MÉDICO-CHEFE', label: 'Médico-Chefe [MÉDICO-CHEFE]',            bg: 'bg-rose-500/20',    text: 'text-rose-300',    border: 'border-rose-500/50' }
+        ];
+
+        const DEFAULT_RANK_STYLE = { level: 0, acronym: 'OUTRO', bg: 'bg-slate-500/20', text: 'text-slate-300', border: 'border-slate-500/40' };
+
+        const SHIFT_FUNCTIONS = {
+            'Líder de Turno':     { bg: 'bg-amber-500/20',  text: 'text-amber-300',  border: 'border-amber-400/50',  icon: 'fa-crown' },
+            'Sub Líder de Turno': { bg: 'bg-orange-500/20', text: 'text-orange-300', border: 'border-orange-400/50', icon: 'fa-star' },
+            '1º Auxiliar':        { bg: 'bg-indigo-500/20', text: 'text-indigo-300', border: 'border-indigo-400/50', icon: 'fa-user-shield' },
+            '2º Auxiliar':        { bg: 'bg-purple-500/20', text: 'text-purple-300', border: 'border-purple-400/50', icon: 'fa-user-shield' },
+            '3º Auxiliar':        { bg: 'bg-violet-500/20', text: 'text-violet-300', border: 'border-violet-400/50', icon: 'fa-user-shield' },
+            'Efetivo':            { bg: 'bg-slate-700/40',  text: 'text-slate-300',  border: 'border-slate-600/60',  icon: 'fa-user' }
+        };
+
+        // =================== THEME SWATCHES ===================
+        function setAccentTheme(themeKey) {
+            state.accentTheme = accentThemes[themeKey] ? themeKey : 'blue';
+            document.querySelectorAll('.theme-swatch').forEach(btn => {
+                const key = btn.getAttribute('data-theme');
+                if (key === state.accentTheme) {
+                    btn.className = `theme-swatch min-h-[40px] px-2.5 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer ${accentThemes[key].swatchActive}`;
+                } else {
+                    btn.className = 'theme-swatch min-h-[40px] px-2.5 py-2 rounded-xl border border-slate-700 bg-slate-950/70 text-slate-300 hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer';
+                }
+            });
+            renderPreview();
+        }
+
+        // =================== TEAM & RANKS ===================
+        function getRankInfo(roleLabel) {
+            return OFFICIAL_RANKS.find(r => r.label === roleLabel || r.name === roleLabel) || DEFAULT_RANK_STYLE;
+        }
+
+        function getShiftFuncInfo(funcName) {
+            return SHIFT_FUNCTIONS[funcName] || SHIFT_FUNCTIONS['Efetivo'];
+        }
+
+        function getSortedTeam() {
+            if (!state.sortByHierarchy) return [...state.team];
+            return [...state.team].sort((a, b) => {
+                const levelA = getRankInfo(a.role).level;
+                const levelB = getRankInfo(b.role).level;
+                if (levelB !== levelA) return levelB - levelA;
+                return a.name.localeCompare(b.name, 'pt-BR');
+            });
+        }
+
+        function toggleSortByHierarchy() {
+            state.sortByHierarchy = !state.sortByHierarchy;
+            const btn = document.getElementById('btn-sort-hierarchy');
+            if (state.sortByHierarchy) {
+                btn.className = 'min-h-[32px] text-[11px] px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30 font-semibold hover:bg-blue-500/25 transition cursor-pointer flex items-center gap-1';
+                btn.innerHTML = '<i class="fa-solid fa-arrow-down-wide-short"></i> Hierarquia: ON';
+                showToast('Equipe ordenada por hierarquia (Médico-Chefe → Enfermeiro).', 'info');
+            } else {
+                btn.className = 'min-h-[32px] text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 font-semibold hover:bg-slate-700 transition cursor-pointer flex items-center gap-1';
+                btn.innerHTML = '<i class="fa-solid fa-list-ol"></i> Ordem manual';
+                showToast('Equipe exibida na ordem em que foi adicionada.', 'info');
+            }
+            renderTeamEditor();
+            renderPreview();
+        }
+
+        function toggleCustomRole() {
+            const select = document.getElementById('member-role');
+            const wrap = document.getElementById('custom-role-wrap');
+            if (select.value === 'custom') {
+                wrap.classList.remove('hidden');
+                document.getElementById('member-role-custom').focus();
+            } else {
+                wrap.classList.add('hidden');
+            }
+        }
+
+        function saveMember() {
+            const nameInput = document.getElementById('member-name');
+            const roleSelect = document.getElementById('member-role');
+            const shiftFuncSelect = document.getElementById('member-shift-func');
+            const customInput = document.getElementById('member-role-custom');
+            const editingUid = document.getElementById('editing-member-id').value;
+
+            const name = nameInput.value.trim();
+            if (!name) {
+                showToast('Informe o nome completo do membro.', 'warning');
+                nameInput.focus();
+                return;
+            }
+            const role = roleSelect.value === 'custom' ? customInput.value.trim() : roleSelect.value;
+            if (!role) {
+                showToast('Informe a patente personalizada.', 'warning');
+                customInput.focus();
+                return;
+            }
+            const shiftFunc = shiftFuncSelect.value || 'Efetivo';
+
+            if (editingUid) {
+                const idx = state.team.findIndex(m => m.uid === editingUid);
+                if (idx !== -1) {
+                    state.team[idx] = { ...state.team[idx], name, role, shiftFunc };
+                }
+                showToast('Membro atualizado!', 'success');
+            } else {
+                state.team.push({
+                    uid: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    name,
+                    role,
+                    shiftFunc
+                });
+                showToast(`${name} adicionado à equipe!`, 'success');
+            }
+
+            cancelEditMember();
+            renderTeamEditor();
+            renderPreview();
+        }
+
+        function editMember(uid) {
+            const member = state.team.find(m => m.uid === uid);
+            if (!member) return;
+            document.getElementById('editing-member-id').value = member.uid;
+            document.getElementById('member-name').value = member.name;
+            document.getElementById('member-shift-func').value = member.shiftFunc || 'Efetivo';
+
+            const roleSelect = document.getElementById('member-role');
+            const options = Array.from(roleSelect.options).map(o => o.value);
+            if (options.includes(member.role)) {
+                roleSelect.value = member.role;
+                document.getElementById('custom-role-wrap').classList.add('hidden');
+            } else {
+                roleSelect.value = 'custom';
+                document.getElementById('custom-role-wrap').classList.remove('hidden');
+                document.getElementById('member-role-custom').value = member.role;
+            }
+
+            document.getElementById('btn-save-member').innerHTML = '<i class="fa-solid fa-check"></i> Salvar Edição';
+            document.getElementById('btn-cancel-edit').classList.remove('hidden');
+            document.getElementById('member-name').focus();
+        }
+
+        function cancelEditMember() {
+            document.getElementById('editing-member-id').value = '';
+            document.getElementById('member-name').value = '';
+            document.getElementById('member-role').value = 'Enfermeiro [ENF]';
+            document.getElementById('member-shift-func').value = 'Efetivo';
+            document.getElementById('member-role-custom').value = '';
+            document.getElementById('custom-role-wrap').classList.add('hidden');
+            document.getElementById('btn-save-member').innerHTML = '<i class="fa-solid fa-plus"></i> Adicionar Membro';
+            document.getElementById('btn-cancel-edit').classList.add('hidden');
+        }
+
+        function removeMember(uid) {
+            state.team = state.team.filter(m => m.uid !== uid);
+            renderTeamEditor();
+            renderPreview();
+        }
+
+        function renderTeamEditor() {
+            const container = document.getElementById('team-list-editor');
+            const badge = document.getElementById('team-count-badge');
+            badge.textContent = `${state.team.length} ${state.team.length === 1 ? 'membro' : 'membros'}`;
+
+            const orderedTeam = getSortedTeam();
+            if (orderedTeam.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-6 rounded-xl border border-dashed border-slate-800 text-slate-500 text-xs">
+                        Nenhum integrante adicionado ao turno ainda.
+                    </div>
+                `;
+            } else {
+                container.innerHTML = orderedTeam.map(m => {
+                    const info = getRankInfo(m.role);
+                    const funcName = m.shiftFunc || 'Efetivo';
+                    const funcInfo = getShiftFuncInfo(funcName);
+                    return `
+                        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 hover:border-slate-700 transition">
+                            <div class="min-w-0 flex-1">
+                                <span class="block text-sm font-semibold text-white truncate">${escapeHtml(m.name)}</span>
+                                <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                                    <span class="inline-block text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full border ${info.bg} ${info.text} ${info.border}">
+                                        ${info.level > 0 ? `[${escapeHtml(info.acronym)}] ` : ''}${escapeHtml(info.name || m.role)}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full border ${funcInfo.bg} ${funcInfo.text} ${funcInfo.border}">
+                                        <i class="fa-solid ${funcInfo.icon} text-[9px]"></i> ${escapeHtml(funcName)}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="editMember('${m.uid}')" title="Editar" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-blue-300 flex items-center justify-center transition cursor-pointer">
+                                    <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                </button>
+                                <button type="button" onclick="removeMember('${m.uid}')" title="Remover" class="w-8 h-8 rounded-lg hover:bg-rose-950/80 text-slate-400 hover:text-rose-400 flex items-center justify-center transition cursor-pointer">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            renderPhotoChips(1);
+            renderPhotoChips(2);
+        }
+
+        // =================== LOGO UPLOAD ===================
+        function handleLogoUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                state.logoDataUrl = e.target.result;
+                document.getElementById('logo-preview-img').src = e.target.result;
+                document.getElementById('logo-preview-img').classList.remove('hidden');
+                document.getElementById('logo-placeholder-icon').classList.add('hidden');
+                document.getElementById('btn-remove-logo').classList.remove('hidden');
+                renderPreview();
+                showToast('Logo do hospital atualizada!', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeLogo() {
+            state.logoDataUrl = null;
+            const input = document.getElementById('logo-input');
+            if (input) input.value = '';
+            document.getElementById('logo-preview-img').src = '';
+            document.getElementById('logo-preview-img').classList.add('hidden');
+            document.getElementById('logo-placeholder-icon').classList.remove('hidden');
+            document.getElementById('btn-remove-logo').classList.add('hidden');
+            renderPreview();
+        }
+
+        // =================== PHOTO CHIPS ===================
+        function renderPhotoChips(slot) {
+            const container = document.getElementById(`photo-chips-${slot}`);
+            if (!container) return;
+            const orderedTeam = getSortedTeam();
+            if (orderedTeam.length === 0) {
+                container.innerHTML = `<span class="text-[11px] text-slate-500 italic">Adicione membros na seção 2 para selecioná-los rapidamente aqui.</span>`;
+                return;
+            }
+            container.innerHTML = orderedTeam.map(m => {
+                const info = getRankInfo(m.role);
+                const chipLabel = info.level > 0 ? `[${info.acronym}] ${m.name}` : m.name;
+                return `
+                    <button type="button" onclick="appendNameToPhoto(${slot}, '${escapeAttr(chipLabel)}')"
+                        class="text-[11px] px-2.5 py-1 rounded-full bg-slate-800 hover:bg-blue-500/20 text-slate-200 hover:text-blue-300 border border-slate-700 hover:border-blue-500/40 transition flex items-center gap-1 cursor-pointer">
+                        <i class="fa-solid fa-plus text-[9px] text-blue-400"></i> ${escapeHtml(chipLabel)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function appendNameToPhoto(slot, name) {
+            const textarea = document.getElementById(`photo-names-${slot}`);
+            const current = textarea.value.trim();
+            if (!current) {
+                textarea.value = name;
+            } else {
+                const list = current.split(',').map(s => s.trim()).filter(Boolean);
+                const existingIdx = list.findIndex(s => s.toLowerCase() === name.toLowerCase());
+                if (existingIdx !== -1) {
+                    list.splice(existingIdx, 1);
+                    textarea.value = list.join(', ');
+                    renderPreview();
+                    showToast(`${name} removido da Foto ${slot}.`, 'info');
+                    return;
+                }
+                textarea.value = `${current}, ${name}`;
+            }
+            renderPreview();
+        }
+
+        function copyAllTeamToPhoto(slot) {
+            const orderedTeam = getSortedTeam();
+            if (orderedTeam.length === 0) {
+                showToast('Adicione membros na equipe primeiro.', 'warning');
+                return;
+            }
+            const names = orderedTeam.map(m => {
+                const info = getRankInfo(m.role);
+                return info.level > 0 ? `[${info.acronym}] ${m.name}` : m.name;
+            }).join(', ');
+            document.getElementById(`photo-names-${slot}`).value = names;
+            renderPreview();
+            showToast(`Todos os nomes copiados para a Foto ${slot}!`, 'success');
+        }
+
+        // =================== PHOTOS UPLOAD & DRAG/DROP ===================
+        function setupDropZone(slot) {
+            const zone = document.getElementById(`drop-zone-${slot}`);
+            if (!zone) return;
+            ['dragenter', 'dragover'].forEach(evtName => {
+                zone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    zone.classList.add('drop-zone-active');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evtName => {
+                zone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    zone.classList.remove('drop-zone-active');
+                });
+            });
+            zone.addEventListener('drop', (e) => {
+                const file = e.dataTransfer?.files?.[0];
+                if (file && file.type.startsWith('image/')) {
+                    readPhotoFile(file, slot);
+                } else {
+                    showToast('Envie um arquivo de imagem válido (PNG, JPG, WebP).', 'warning');
+                }
+            });
+        }
+
+        function handlePhotoUpload(event, slot) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            readPhotoFile(file, slot);
+        }
+
+        function readPhotoFile(file, slot) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                state.photos[slot].dataUrl = e.target.result;
+                const thumb = document.getElementById(`photo${slot}-thumb`);
+                thumb.src = e.target.result;
+                thumb.classList.remove('hidden');
+                document.getElementById(`photo${slot}-empty`).classList.add('hidden');
+                document.getElementById(`btn-remove-photo-${slot}`).classList.remove('hidden');
+                document.getElementById(`btn-fit-${slot}`).classList.remove('hidden');
+                document.getElementById(`photo${slot}-card`).classList.remove('border-rose-500/80');
+                renderPreview();
+                showToast(`Foto ${slot} carregada!`, 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removePhoto(slot) {
+            state.photos[slot].dataUrl = null;
+            const input = document.getElementById(`photo-input-${slot}`);
+            if (input) input.value = '';
+            const thumb = document.getElementById(`photo${slot}-thumb`);
+            thumb.src = '';
+            thumb.classList.add('hidden');
+            document.getElementById(`photo${slot}-empty`).classList.remove('hidden');
+            document.getElementById(`btn-remove-photo-${slot}`).classList.add('hidden');
+            document.getElementById(`btn-fit-${slot}`).classList.add('hidden');
+            renderPreview();
+        }
+
+        function togglePhotoFit(slot) {
+            const next = state.photos[slot].fit === 'cover' ? 'contain' : 'cover';
+            state.photos[slot].fit = next;
+            document.getElementById(`btn-fit-${slot}`).innerHTML = next === 'cover'
+                ? '<i class="fa-solid fa-expand mr-1"></i> Preencher'
+                : '<i class="fa-solid fa-compress mr-1"></i> Ajustar Inteira';
+            const thumb = document.getElementById(`photo${slot}-thumb`);
+            thumb.classList.toggle('object-cover', next === 'cover');
+            thumb.classList.toggle('object-contain', next === 'contain');
+            renderPreview();
+        }
+
+        // =================== LIVE PREVIEW ===================
+        function renderPreview() {
+            const hospitalName = document.getElementById('hospital-name').value.trim() || 'Hospital Central — RP';
+            const dateRaw = document.getElementById('report-date').value;
+            const shiftTime = document.getElementById('shift-time').value.trim() || 'Turno não especificado';
+            const commander = document.getElementById('commander-name').value.trim();
+            const commanderRole = document.getElementById('commander-role').value;
+            const notes = document.getElementById('report-notes').value.trim();
+            const theme = accentThemes[state.accentTheme] || accentThemes.blue;
+
+            document.getElementById('card-accent-bar').className = `h-3 w-full bg-gradient-to-r ${theme.bar}`;
+            document.getElementById('card-badge-tag').className = `inline-block text-xs font-bold uppercase tracking-[0.2em] px-3 py-1 rounded-full border mb-2 ${theme.badge}`;
+            document.getElementById('card-logo-wrap').className = `w-24 h-24 rounded-2xl bg-slate-900 border-2 ${theme.logoBorder} flex items-center justify-center overflow-hidden shadow-lg shrink-0`;
+            document.getElementById('card-logo-icon').className = `fa-solid fa-hospital ${theme.iconText} text-4xl`;
+            document.getElementById('card-team-icon-bg').className = `w-9 h-9 rounded-xl border flex items-center justify-center ${theme.iconBox}`;
+            document.getElementById('card-photo-icon-bg').className = `w-9 h-9 rounded-xl border flex items-center justify-center ${theme.iconBox}`;
+            document.getElementById('card-footer-icon').className = `fa-solid fa-shield-halved ${theme.iconText}`;
+            document.getElementById('card-notes-wrap').className = `${notes ? 'block' : 'hidden'} mx-10 mt-6 px-5 py-3.5 rounded-2xl bg-slate-900/80 border-l-4 ${theme.noteBorder} border border-slate-800`;
+            document.getElementById('card-notes-title').className = `text-[11px] uppercase tracking-wider font-bold ${theme.noteTitle} mb-0.5`;
+
+            document.getElementById('card-hospital-name').textContent = hospitalName;
+            document.getElementById('card-shift-time').innerHTML = `<i class="fa-regular fa-clock ${theme.iconText}"></i> ${escapeHtml(shiftTime)}`;
+
+            if (dateRaw) {
+                const [y, m, d] = dateRaw.split('-');
+                document.getElementById('card-date').textContent = `${d}/${m}/${y}`;
+            } else {
+                document.getElementById('card-date').textContent = '--/--/----';
+            }
+
+            const cmdWrap = document.getElementById('card-commander-wrap');
+            if (commander) {
+                cmdWrap.classList.remove('hidden');
+                const cmdRank = commanderRole ? getRankInfo(commanderRole) : null;
+                document.getElementById('card-commander-name').textContent = cmdRank && cmdRank.level > 0
+                    ? `[${cmdRank.acronym}] ${commander}`
+                    : commander;
+            } else {
+                cmdWrap.classList.add('hidden');
+            }
+
+            if (notes) {
+                document.getElementById('card-notes-text').textContent = notes;
+            }
+
+            const logoImg = document.getElementById('card-logo-img');
+            const logoIcon = document.getElementById('card-logo-icon');
+            if (state.logoDataUrl) {
+                logoImg.src = state.logoDataUrl;
+                logoImg.classList.remove('hidden');
+                logoIcon.classList.add('hidden');
+            } else {
+                logoImg.classList.add('hidden');
+                logoIcon.classList.remove('hidden');
+            }
+
+            // Team Grid
+            const teamGrid = document.getElementById('card-team-grid');
+            const orderedTeam = getSortedTeam();
+            document.getElementById('card-team-count').textContent = `${orderedTeam.length} ${orderedTeam.length === 1 ? 'Integrante' : 'Integrantes'}`;
+            if (orderedTeam.length === 0) {
+                teamGrid.innerHTML = `
+                    <div class="col-span-3 text-center py-10 rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 text-slate-500">
+                        <i class="fa-solid fa-users-slash text-2xl mb-2 block opacity-60"></i>
+                        <p class="text-sm">Nenhum membro adicionado ainda.</p>
+                    </div>
+                `;
+            } else {
+                teamGrid.innerHTML = orderedTeam.map(m => {
+                    const info = getRankInfo(m.role);
+                    const funcName = m.shiftFunc || 'Efetivo';
+                    const funcInfo = getShiftFuncInfo(funcName);
+                    return `
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-2.5 shadow-sm">
+                            <span class="font-display font-bold text-base text-white leading-snug">${escapeHtml(m.name)}</span>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="inline-block text-[10px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full border ${info.bg} ${info.text} ${info.border}">
+                                    ${info.level > 0 ? `[${escapeHtml(info.acronym)}] ` : ''}${escapeHtml(info.name || m.role)}
+                                </span>
+                                <span class="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full border ${funcInfo.bg} ${funcInfo.text} ${funcInfo.border}">
+                                    <i class="fa-solid ${funcInfo.icon} text-[9px]"></i> ${escapeHtml(funcName)}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Photos Layout
+            const photosGrid = document.getElementById('card-photos-grid');
+            const hasPhoto1 = Boolean(state.photos[1].dataUrl);
+            const hasPhoto2 = Boolean(state.photos[2].dataUrl);
+            const p1Box = document.getElementById('card-photo1-box');
+            const p2Box = document.getElementById('card-photo2-box');
+            const p1Wrap = document.getElementById('card-photo1-img-wrap');
+            const p2Wrap = document.getElementById('card-photo2-img-wrap');
+            const p1Img = document.getElementById('card-photo1-img');
+            const p1Placeholder = document.getElementById('card-photo1-placeholder');
+            const p2Img = document.getElementById('card-photo2-img');
+
+            if (hasPhoto1 && hasPhoto2) {
+                photosGrid.className = 'grid grid-cols-2 gap-6';
+                p1Box.classList.remove('hidden');
+                p2Box.classList.remove('hidden');
+                p1Wrap.style.height = '360px';
+                p2Wrap.style.height = '360px';
+            } else if (hasPhoto1 && !hasPhoto2) {
+                photosGrid.className = 'grid grid-cols-1 gap-6';
+                p1Box.classList.remove('hidden');
+                p2Box.classList.add('hidden');
+                p1Wrap.style.height = '440px';
+            } else if (!hasPhoto1 && hasPhoto2) {
+                photosGrid.className = 'grid grid-cols-1 gap-6';
+                p1Box.classList.add('hidden');
+                p2Box.classList.remove('hidden');
+                p2Wrap.style.height = '440px';
+            } else {
+                photosGrid.className = 'grid grid-cols-1 gap-6';
+                p1Box.classList.remove('hidden');
+                p2Box.classList.add('hidden');
+                p1Wrap.style.height = '440px';
+            }
+
+            if (hasPhoto1) {
+                p1Img.src = state.photos[1].dataUrl;
+                p1Img.className = `w-full h-full ${state.photos[1].fit === 'contain' ? 'object-contain bg-slate-950' : 'object-cover'}`;
+                p1Img.classList.remove('hidden');
+                p1Placeholder.classList.add('hidden');
+            } else {
+                p1Img.classList.add('hidden');
+                p1Placeholder.classList.remove('hidden');
+            }
+
+            if (hasPhoto2) {
+                p2Img.src = state.photos[2].dataUrl;
+                p2Img.className = `w-full h-full ${state.photos[2].fit === 'contain' ? 'object-contain bg-slate-950' : 'object-cover'}`;
+            }
+
+            document.getElementById('card-photo1-names').textContent = document.getElementById('photo-names-1').value.trim() || 'Não informado';
+            document.getElementById('card-photo2-names').textContent = document.getElementById('photo-names-2').value.trim() || 'Não informado';
+
+            const now = new Date();
+            document.getElementById('card-timestamp').textContent = `Emitido em ${now.toLocaleDateString('pt-BR')} às ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+
+            requestAnimationFrame(scalePreview);
+        }
+
+        function scalePreview() {
+            const container = document.getElementById('preview-container');
+            const scaler = document.getElementById('preview-scaler');
+            const card = document.getElementById('report-card');
+            if (!container || !scaler || !card) return;
+
+            const styles = window.getComputedStyle(container);
+            const paddingX = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+            const availableWidth = Math.max(180, container.clientWidth - paddingX);
+            const scale = Math.min(1, availableWidth / 1080);
+
+            card.style.transformOrigin = 'top left';
+            card.style.transform = `scale(${scale})`;
+            scaler.style.transformOrigin = 'top left';
+            scaler.style.width = `${1080 * scale}px`;
+            scaler.style.height = `${card.offsetHeight * scale}px`;
+            scaler.style.margin = '0 auto';
+        }
+
+        // =================== EXPORT PNG ===================
+        async function generatePNG() {
+            if (!state.photos[1].dataUrl && !state.photos[2].dataUrl) {
+                showToast('Adicione pelo menos 1 foto (Abertura ou Fechamento) antes de gerar o PNG.', 'error');
+                const p1Card = document.getElementById('photo1-card');
+                p1Card.classList.add('border-rose-500/80');
+                p1Card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+
+            const overlay = document.getElementById('loading-overlay');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+
+            let cloneWrapper = null;
+            try {
+                const reportCard = document.getElementById('report-card');
+                cloneWrapper = document.createElement('div');
+                cloneWrapper.style.position = 'fixed';
+                cloneWrapper.style.left = '-99999px';
+                cloneWrapper.style.top = '0';
+                cloneWrapper.style.width = '1080px';
+                cloneWrapper.style.zIndex = '-1';
+                cloneWrapper.style.pointerEvents = 'none';
+
+                const clonedCard = reportCard.cloneNode(true);
+                clonedCard.style.transform = 'none';
+                clonedCard.style.width = '1080px';
+                cloneWrapper.appendChild(clonedCard);
+                document.body.appendChild(cloneWrapper);
+
+                await new Promise(r => setTimeout(r, 150));
+
+                const canvas = await html2canvas(clonedCard, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#090d16',
+                    width: 1080,
+                    logging: false
+                });
+
+                const dataUrl = canvas.toDataURL('image/png', 1.0);
+                state.lastExportDataUrl = dataUrl;
+
+                const dateVal = document.getElementById('report-date').value || 'turno';
+                const fileName = `relatorio-hospital-${dateVal}.png`;
+
+                const link = document.createElement('a');
+                link.download = fileName;
+                link.href = dataUrl;
+                link.click();
+
+                document.getElementById('exported-img-preview').src = dataUrl;
+                const modalLink = document.getElementById('modal-download-link');
+                modalLink.href = dataUrl;
+                modalLink.download = fileName;
+
+                const modal = document.getElementById('export-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                showToast('Imagem PNG em alta qualidade gerada com sucesso!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao gerar a imagem. Tente novamente.', 'error');
+            } finally {
+                if (cloneWrapper && cloneWrapper.parentNode) {
+                    cloneWrapper.parentNode.removeChild(cloneWrapper);
+                }
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }
+        }
+
+        function closeExportModal() {
+            const modal = document.getElementById('export-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function copyImageToClipboard() {
+            if (!state.lastExportDataUrl) return;
+            try {
+                const res = await fetch(state.lastExportDataUrl);
+                const blob = await res.blob();
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                showToast('Imagem copiada para a área de transferência!', 'success');
+            } catch (err) {
+                showToast('Não foi possível copiar a imagem automaticamente. Use o botão Baixar PNG.', 'warning');
+            }
+        }
+
+        // =================== EXPORT TEXT ===================
+        function buildTextReport(format = 'discord') {
+            const hospitalName = document.getElementById('hospital-name').value.trim() || 'Hospital Central — RP';
+            const dateRaw = document.getElementById('report-date').value;
+            let dateFormatted = '--/--/----';
+            if (dateRaw) {
+                const [y, m, d] = dateRaw.split('-');
+                dateFormatted = `${d}/${m}/${y}`;
+            }
+            const shiftTime = document.getElementById('shift-time').value.trim() || 'Turno não especificado';
+            const commander = document.getElementById('commander-name').value.trim();
+            const commanderRole = document.getElementById('commander-role').value;
+            const cmdRank = commanderRole ? getRankInfo(commanderRole) : null;
+            const commanderText = commander
+                ? (cmdRank && cmdRank.level > 0 ? `[${cmdRank.acronym}] ${commander}` : commander)
+                : '';
+
+            const notes = document.getElementById('report-notes').value.trim();
+            const names1 = document.getElementById('photo-names-1').value.trim();
+            const names2 = document.getElementById('photo-names-2').value.trim();
+            const orderedTeam = getSortedTeam();
+
+            const b = (text) => format === 'discord' ? `**${text}**` : `*${text}*`;
+            const sep = format === 'discord' ? '━━━━━━━━━━━━━━━━━━━━' : '--------------------------------';
+
+            const lines = [];
+            lines.push(`🏥 ${b(`RELATÓRIO DE TURNO — ${hospitalName.toUpperCase()}`)}`);
+            lines.push(sep);
+            lines.push(`📅 ${b('Data:')} ${dateFormatted}`);
+            lines.push(`🕒 ${b('Turno / Horário:')} ${shiftTime}`);
+            if (commanderText) {
+                lines.push(`🫡 ${b('Líder de Turno:')} ${commanderText}`);
+            }
+
+            lines.push('');
+            lines.push(`👥 ${b(`EQUIPE EM SERVIÇO (${orderedTeam.length})`)}`);
+            if (orderedTeam.length === 0) {
+                lines.push(format === 'discord' ? '> Nenhum integrante registrado.' : '- Nenhum integrante registrado.');
+            } else {
+                orderedTeam.forEach(m => {
+                    const info = getRankInfo(m.role);
+                    const funcName = m.shiftFunc || 'Efetivo';
+                    const acronym = info.level > 0 ? `[${info.acronym}] ` : '';
+                    const prefix = format === 'discord' ? '> ' : '• ';
+                    lines.push(`${prefix}${b(funcName)}: ${acronym}${m.name}`);
+                });
+            }
+
+            if (names1 || state.photos[1].dataUrl) {
+                lines.push('');
+                lines.push(`📸 ${b('ABERTURA DE TURNO (INÍCIO)')}`);
+                lines.push(format === 'discord' ? `> ${names1 || 'Não informado'}` : (names1 || 'Não informado'));
+            }
+
+            if (names2 || state.photos[2].dataUrl) {
+                lines.push('');
+                lines.push(`📸 ${b('FECHAMENTO DE TURNO (FIM)')}`);
+                lines.push(format === 'discord' ? `> ${names2 || 'Não informado'}` : (names2 || 'Não informado'));
+            }
+
+            if (notes) {
+                lines.push('');
+                lines.push(`📝 ${b('OBSERVAÇÕES GERAIS')}`);
+                lines.push(format === 'discord' ? `> ${notes}` : notes);
+            }
+
+            lines.push(sep);
+            return lines.join('\n');
+        }
+
+        function openTextModal() {
+            switchTextFormat(state.textFormat || 'discord');
+            const modal = document.getElementById('text-report-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTextModal() {
+            const modal = document.getElementById('text-report-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchTextFormat(format) {
+            state.textFormat = format;
+            const discordBtn = document.getElementById('tab-format-discord');
+            const whatsappBtn = document.getElementById('tab-format-whatsapp');
+            const activeClass = 'flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer flex items-center justify-center gap-2 bg-blue-500/20 text-blue-300 border-blue-500/50';
+            const inactiveClass = 'flex-1 min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer flex items-center justify-center gap-2 bg-slate-950/60 text-slate-400 border-slate-800 hover:text-slate-200';
+            discordBtn.className = format === 'discord' ? activeClass : inactiveClass;
+            whatsappBtn.className = format === 'whatsapp' ? activeClass : inactiveClass;
+            document.getElementById('text-report-output').value = buildTextReport(format);
+        }
+
+        async function copyText() {
+            const textarea = document.getElementById('text-report-output');
+            const text = textarea.value;
+            if (!text) return;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    textarea.select();
+                    textarea.setSelectionRange(0, 99999);
+                    document.execCommand('copy');
+                }
+                showToast('Relatório em texto copiado com sucesso!', 'success');
+            } catch (err) {
+                try {
+                    textarea.select();
+                    textarea.setSelectionRange(0, 99999);
+                    document.execCommand('copy');
+                    showToast('Relatório em texto copiado com sucesso!', 'success');
+                } catch (fallbackErr) {
+                    showToast('Não foi possível copiar automaticamente. Selecione o texto manualmente.', 'warning');
+                }
+            }
+        }
+
+        // =================== EXAMPLE & CLEAR ===================
+        function createPlaceholderCanvasImage(title, subtitle, accentColor) {
+            const c = document.createElement('canvas');
+            c.width = 1280;
+            c.height = 720;
+            const ctx = c.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 1280, 720);
+            grad.addColorStop(0, '#0f172a');
+            grad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 1280, 720);
+            ctx.strokeStyle = accentColor;
+            ctx.lineWidth = 6;
+            ctx.strokeRect(36, 36, 1208, 648);
+            ctx.fillStyle = accentColor;
+            ctx.font = 'bold 54px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(title, 640, 340);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '28px sans-serif';
+            ctx.fillText(subtitle, 640, 400);
+            return c.toDataURL('image/png');
+        }
+
+        function loadExample() {
+            document.getElementById('hospital-name').value = 'Hospital Central — RP';
+            document.getElementById('shift-time').value = 'Turno Noite • 18h - 00h';
+            document.getElementById('commander-name').value = 'Dr. Rafael Mendes';
+            document.getElementById('commander-role').value = 'Médico-Chefe [MÉDICO-CHEFE]';
+            document.getElementById('report-notes').value = 'Plantão com alta demanda na emergência. 16 atendimentos realizados, 3 cirurgias concluídas com sucesso e equipe 100% alinhada.';
+            setAccentTheme('blue');
+
+            state.team = [
+                { uid: 'ex1', name: 'Dr. Rafael Mendes', role: 'Médico-Chefe [MÉDICO-CHEFE]', shiftFunc: 'Líder de Turno' },
+                { uid: 'ex2', name: 'Dra. Camila Rocha', role: 'Médico-Chefe Substituto [MED-CHEF-SUB]', shiftFunc: 'Sub Líder de Turno' },
+                { uid: 'ex3', name: 'Dr. Lucas Ferreira', role: 'Plantonista [PLA]', shiftFunc: '1º Auxiliar' },
+                { uid: 'ex4', name: 'Dra. Beatriz Nunes', role: 'Médico Especializado [MED-ESP]', shiftFunc: '2º Auxiliar' },
+                { uid: 'ex5', name: 'Bruno Tavares', role: 'Médico Residente [MED-RES]', shiftFunc: '3º Auxiliar' },
+                { uid: 'ex6', name: 'Enf. Mariana Alves', role: 'Enfermeiro Clínico [ENF-CLI]', shiftFunc: 'Efetivo' }
+            ];
+
+            const sample1 = createPlaceholderCanvasImage('ABERTURA DE TURNO', 'Início de Plantão — Alinhamento no Pátio', '#2dd4bf');
+            const sample2 = createPlaceholderCanvasImage('FECHAMENTO DE TURNO', 'Fim de Plantão — Passagem de Serviço', '#38bdf8');
+
+            state.photos[1].dataUrl = sample1;
+            document.getElementById('photo1-thumb').src = sample1;
+            document.getElementById('photo1-thumb').classList.remove('hidden');
+            document.getElementById('photo1-empty').classList.add('hidden');
+            document.getElementById('btn-remove-photo-1').classList.remove('hidden');
+            document.getElementById('btn-fit-1').classList.remove('hidden');
+
+            state.photos[2].dataUrl = sample2;
+            document.getElementById('photo2-thumb').src = sample2;
+            document.getElementById('photo2-thumb').classList.remove('hidden');
+            document.getElementById('photo2-empty').classList.add('hidden');
+            document.getElementById('btn-remove-photo-2').classList.remove('hidden');
+            document.getElementById('btn-fit-2').classList.remove('hidden');
+
+            document.getElementById('photo-names-1').value = '[MÉDICO-CHEFE] Dr. Rafael Mendes, [MED-CHEF-SUB] Dra. Camila Rocha, [PLA] Dr. Lucas Ferreira, [ENF-CLI] Enf. Mariana Alves';
+            document.getElementById('photo-names-2').value = '[MED-ESP] Dra. Beatriz Nunes, [MED-RES] Bruno Tavares';
+
+            renderTeamEditor();
+            renderPreview();
+            showToast('Dados de exemplo carregados!', 'success');
+        }
+
+        function confirmClearAll() {
+            const modal = document.getElementById('confirm-clear-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeClearModal() {
+            const modal = document.getElementById('confirm-clear-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function clearAll() {
+            document.getElementById('hospital-name').value = '';
+            document.getElementById('shift-time').value = '';
+            document.getElementById('commander-name').value = '';
+            document.getElementById('commander-role').value = '';
+            document.getElementById('report-notes').value = '';
+            document.getElementById('photo-names-1').value = '';
+            document.getElementById('photo-names-2').value = '';
+            state.team = [];
+            removeLogo();
+            removePhoto(1);
+            removePhoto(2);
+            cancelEditMember();
+            renderTeamEditor();
+            renderPreview();
+            closeClearModal();
+            showToast('Todos os dados foram limpos.', 'info');
+        }
+
+        // =================== UTILS ===================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                error:   'bg-rose-950/95 border-rose-500/50 text-rose-200',
+                warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+                info:    'bg-slate-900/95 border-blue-500/50 text-slate-200'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error:   'fa-circle-exclamation text-rose-400',
+                warning: 'fa-triangle-exclamation text-amber-400',
+                info:    'fa-circle-info text-blue-400'
+            };
+            const toast = document.createElement('div');
+            toast.className = `toast-anim pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-2xl text-xs font-medium backdrop-blur-md max-w-sm ${styles[type] || styles.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeAttr(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        // =================== INIT ===================
+        window.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('report-date').value = today;
+            setAccentTheme('blue');
+            setupDropZone(1);
+            setupDropZone(2);
+            renderTeamEditor();
+            renderPreview();
+            window.addEventListener('resize', scalePreview);
+            if (typeof ResizeObserver !== 'undefined') {
+                const previewContainer = document.getElementById('preview-container');
+                if (previewContainer) {
+                    new ResizeObserver(() => scalePreview()).observe(previewContainer);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+```
